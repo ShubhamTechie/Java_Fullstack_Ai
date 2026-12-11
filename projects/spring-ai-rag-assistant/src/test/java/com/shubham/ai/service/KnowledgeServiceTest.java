@@ -77,4 +77,28 @@ class KnowledgeServiceTest {
         assertFalse(response.answer().isBlank());
         assertEquals(List.of(), response.sources());
     }
+
+    @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void askUsesRetrievedContextAndReturnsSourceLabels() {
+        Document retrieved = new Document(
+                "A savings account is a deposit account that earns interest.",
+                Map.of("source", "banking-faq.txt", "chunk", 0));
+        when(vectorStore.similaritySearch(any(SearchRequest.class)))
+                .thenReturn(List.of(retrieved));
+        when(chatClient.prompt()
+                .system(any(String.class))
+                .user(any(Consumer.class))
+                .call()
+                .content())
+                .thenReturn("A savings account is a deposit account that earns interest.");
+
+        var response = knowledgeService.ask("What is a savings account?");
+
+        assertEquals(
+                "A savings account is a deposit account that earns interest.",
+                response.answer());
+        assertEquals(List.of("banking-faq.txt"), response.sources());
+    }
+
 }
