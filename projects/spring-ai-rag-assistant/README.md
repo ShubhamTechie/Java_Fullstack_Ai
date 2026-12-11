@@ -124,6 +124,35 @@ Content-Type: application/json
 
 The response contains an answer and source labels from retrieved chunks.
 
+## Quick API demo
+
+After starting PostgreSQL and the application and configuring `OPENAI_API_KEY`, ingest a sample document:
+
+```bash
+curl -X POST http://localhost:8086/api/v1/knowledge/documents \
+  -H "Content-Type: application/json" \
+  -d '{"title":"banking-faq.txt","content":"A savings account is a deposit account that earns interest. A current account is designed for frequent business transactions."}'
+```
+
+Then ask a question against the indexed content:
+
+```bash
+curl -X POST http://localhost:8086/api/v1/knowledge/ask \
+  -H "Content-Type: application/json" \
+  -d '{"question":"What is a savings account?"}'
+```
+
+The ask response contains an `answer` and a `sources` array. The LLM should answer from retrieved document context; when no relevant chunks are found, the API returns a safe fallback without calling the chat model.
+
+## Automated verification
+
+GitHub Actions runs `mvn verify` with Java 21. The current suite has three passing unit tests covering:
+- Chunking long text and preserving source/chunk metadata during ingestion.
+- Returning a safe fallback when retrieval finds no relevant documents.
+- Generating a grounded answer from mocked retrieved context and returning source labels.
+
+These tests mock the vector store and chat client. They validate the RAG service orchestration, **not** a live OpenAI request or a real PostgreSQL/pgvector integration.
+
 ## Current limitations and next steps
 
 - This first version ingests plain text only; PDF/DOCX parsing is a planned enhancement.
