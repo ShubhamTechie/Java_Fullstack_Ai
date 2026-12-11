@@ -1,0 +1,77 @@
+package com.shubham.ai.service;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.document.Document;
+import org.springframework.ai.vectorstore.SearchRequest;
+import org.springframework.ai.vectorstore.VectorStore;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class KnowledgeServiceTest {
+
+    @Mock
+    private VectorStore vectorStore;
+
+    @Mock
+    private ChatClient.Builder chatClientBuilder;
+
+    @Mock
+    private ChatClient chatClient;
+
+    private KnowledgeService knowledgeService;
+
+    @BeforeEach
+    void setUp() {
+        when(chatClientBuilder.build()).thenReturn(chatClient);
+        knowledgeService = new KnowledgeService(vectorStore, chatClientBuilder);
+    }
+
+    @Test
+    void ingestSplitsLongContentAndPreservesSourceMetadata() {
+        String content = "a".repeat(2_100);
+
+        int chunksCreated = knowledgeService.ingest("banking-guide.txt", content);
+
+        assertEquals(3, chunksCreated);
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<Document>> documentsCaptor =
+                ArgumentCaptor.forClass(List.class);
+        verify(vectorStore).add(documentsCaptor.capture());
+
+        List<Document> documents = documentsCaptor.getValue();
+        assertEquals(3, documents.size());
+        assertEquals("banking-guide.txt",
+                documents.get(0).getMetadata().get("source"));
+        assertEquals(0, documents.get(0).getMetadata().get("chunk"));
+        assertEquals(1, documents.get(1).getMetadata().get("chunk"));
+        assertEquals(2, documents.get(2).getMetadata().get("chunk"));
+        assertEquals(1_000, documents.get(0).getText().length());
+        assertEquals(1_000, documents.get(1).getText().length());
+        assertEquals(400, documents.get(2).getText().length());
+    }
+
+    @Test
+    void askReturnsSafeFallbackWhenNoRelevantDocumentsExist() {
+        when(vectorStore.similaritySearch(any(SearchRequest.class)))
+                .thenReturn(List.of());
+
+        var response = knowledgeService.ask("What is a savings account?");
+
+        assertFalse(response.answer().isBlank());
+        assertEquals(List.of(), response.sources());
+    }
+}
