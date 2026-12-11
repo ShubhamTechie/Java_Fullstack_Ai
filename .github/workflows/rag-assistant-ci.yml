@@ -1,0 +1,33 @@
+name: Spring AI RAG Assistant CI
+
+on:
+  push:
+    branches: [programs]
+    paths:
+      - "projects/spring-ai-rag-assistant/**"
+      - ".github/workflows/rag-assistant-ci.yml"
+  pull_request:
+    paths:
+      - "projects/spring-ai-rag-assistant/**"
+      - ".github/workflows/rag-assistant-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Build and run tests
+        run: mvn --batch-mode --no-transfer-progress -f projects/spring-ai-rag-assistant/pom.xml verify
