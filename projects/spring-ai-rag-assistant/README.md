@@ -2,7 +2,9 @@
 
 A Java backend project that lets users upload text knowledge and ask natural-language questions about it. It uses Spring Boot, Spring AI, an OpenAI-compatible chat/embedding API, and PostgreSQL with pgvector for semantic retrieval.
 
-> **Status:** Initial implementation scaffold. Build and integration tests should be run locally before describing this as production-ready.
+> **Status:** Initial implementation with automated build verification. GitHub Actions successfully ran `mvn verify` on Java 21, including the unit tests. A live OpenAI + pgvector end-to-end test and local deployment still need to be run with your own API key and database.
+
+[![Maven build and tests](https://github.com/ShubhamTechie/Java_Fullstack_Ai/actions/workflows/rag-assistant-ci.yml/badge.svg?branch=programs)](https://github.com/ShubhamTechie/Java_Fullstack_Ai/actions/workflows/rag-assistant-ci.yml)
 
 ## Architecture
 
@@ -129,7 +131,7 @@ The response contains an answer and source labels from retrieved chunks.
 - Add authentication, rate limiting, upload limits, and request auditing.
 - Add robust chunking/token-aware splitting and document deduplication.
 - Add citations with chunk/page references in the response.
-- Add integration tests with Testcontainers and a mock model.
+- Add integration tests with Testcontainers and a mock model. (The current CI includes unit tests for chunking/source metadata and empty retrieval.)
 - Evaluate retrieval quality, prompt-injection resistance, latency, and token usage.
 - Add streaming responses and persistent conversation sessions as separate milestones.
 
